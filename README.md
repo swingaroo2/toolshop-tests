@@ -1,6 +1,102 @@
 # toolshop-tests
 
-Playwright and TypeScript automation suite for Practice Software Testing (Toolshop), run locally via Docker.
+Playwright and TypeScript tests for Practice Software Testing (Toolshop), a practice web store for tools, run against a local copy of the app in Docker.
+
+## What it tests
+
+Login and saved sessions for customers and admins today, growing by feature in order of risk (see [Risk Scoring](#risk-scoring)).
+
+| Feature domain (risk)                            | UI tests                                                                                                       | API tests |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | --------- |
+| Authentication (9)                               | Customer and admin log in through the login form; saved sessions open the account page and the admin dashboard | Not yet   |
+| Catalog, Checkout, Orders, Customer messages (9) | Not yet                                                                                                        | Not yet   |
+| User accounts, Reporting (6)                     | Not yet                                                                                                        | Not yet   |
+
+Next: API tests for login and role access, then checkout UI tests.
+
+## How to run
+
+You need Docker, Node.js (LTS), and Git.
+
+1. Start Toolshop. The first start can take up to 5 minutes.
+
+   ```bash
+   git clone https://github.com/testsmith-io/practice-software-testing.git
+   cd practice-software-testing
+   docker compose up -d
+   docker compose exec laravel-api php artisan migrate:fresh --seed
+   ```
+
+   If seeding fails, wait a minute and run the last command again. The UI runs at http://localhost:4200 and the API at http://localhost:8091.
+
+   If API data requests return 500 errors, give the web server's user ownership of Laravel's storage:
+
+   ```bash
+   docker compose exec -u root laravel-api chown -R www-data:www-data storage bootstrap/cache
+   ```
+
+2. Set up this repo.
+
+   ```bash
+   git clone https://github.com/swingaroo2/toolshop-tests.git
+   cd toolshop-tests
+   npm ci
+   npx playwright install chromium
+   cp .env.example .env
+   ```
+
+   Fill in `.env` with Toolshop's URLs and its seeded demo accounts:
+
+   ```
+   UI_URL=http://localhost:4200
+   API_URL=http://localhost:8091
+   EMAIL_CUSTOMER=customer@practicesoftwaretesting.com
+   PASSWORD_CUSTOMER=welcome01
+   EMAIL_ADMIN=admin@practicesoftwaretesting.com
+   PASSWORD_ADMIN=welcome01
+   ```
+
+3. Lint, run the tests, and open the report.
+
+   ```bash
+   npm run lint
+   npx playwright test
+   npx playwright show-report
+   ```
+
+### CI
+
+GitHub Actions runs the suite on every push and pull request to `master`. The workflow starts Toolshop in Docker Compose at a pinned commit, so a failure comes from a test change and not from an upstream app change. It seeds the database, waits for the UI and API, and runs Playwright. Each run uploads its HTML report as the `playwright-report` artifact, kept for 30 days.
+
+## Design decisions
+
+- Projects split by browser, not by role. Each spec states its role by importing `testGuest`, `testCustomer`, or `testAdmin`, so a test can't run as the wrong role without saying so.
+- A setup project logs in through the API and saves each role's session. The login form gets its own UI tests.
+- Data a test changes, such as an order, is created by that test through the API and deleted afterward. Read-only data, such as catalog products, comes from the seed.
+- Toolshop tokens expire after 5 minutes, so the design logs in again before a token expires instead of refreshing it. A refresh kills the old token, which breaks every later test that saved it.
+- Page objects only where a page is complex or a flow repeats.
+- Lint and a type check run before the tests.
+
+The suite is moving onto this design in steps. The full design and a note on what's built so far are in [documentation/suite-design.md](documentation/suite-design.md).
+
+## How AI is used
+
+Each new test goes through the same loop:
+
+1. I design the test: what it checks and the result I expect.
+2. GitHub Copilot writes the code, following the rules in [.github/copilot-instructions.md](.github/copilot-instructions.md).
+3. I review the code against the design. Claude reviews the diff as a second reviewer.
+4. I prove the test can fail: I break the expected result or the input, watch it fail, and restore it.
+
+I also use Claude to help write documentation from my design decisions.
+
+## Known gaps
+
+- Chromium only. Firefox and WebKit runs come later.
+- All parallel workers share one account per role, so tests that change account data could collide.
+- Runs longer than 5 minutes hit Toolshop's token expiry. The re-login fixture isn't built yet.
+- CI doesn't run lint or a type check yet.
+- Most feature domains have no tests yet (see [What it tests](#what-it-tests)).
 
 ## Feature Domains
 
