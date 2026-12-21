@@ -20,5 +20,13 @@ export default [
   {
     ...playwright.configs['flat/recommended'],
     files: ['tests/**'],
+    settings: {
+      playwright: {
+        // Role test objects from fixtures/index.ts, so the plugin treats them as `test`
+        globalAliases: {
+          test: ['testGuest', 'testCustomer', 'testAdmin'],
+        },
+      },
+    },
   },
 ];

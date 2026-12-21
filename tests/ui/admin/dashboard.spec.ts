@@ -1,6 +1,6 @@
-import { test, expect } from "../../../fixtures";
+import { testAdmin, expect } from "../../../fixtures";
 
-test(
+testAdmin(
   "saved admin session opens the dashboard",
   { tag: "@functional" },
   async ({ adminDashboardPage }) => {

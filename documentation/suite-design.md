@@ -5,7 +5,8 @@
 Updated December 2026. This doc is the target design. The suite in this repo still uses an older layout, and moves onto the design in steps. Today it has:
 
 - A `setup` project that logs in once per run through the API, as a customer and as an admin, and saves each session to a file.
-- Two Chrome projects, `ui-customer` and `ui-admin`, that load those saved sessions.
+- One `chrome` project for every UI test. It sets no `storageState`.
+- Role test objects in `fixtures/index.ts`: `testGuest`, `testCustomer`, and `testAdmin`. `testCustomer` and `testAdmin` load their role's saved session from the setup project. Each UI spec imports one of them.
 - Page objects for the customer account page and the admin dashboard, built by fixtures in `fixtures/index.ts`.
 - Four UI tests: a login through the form for each role, and a saved session opening each role's landing page.
 - ESLint with type-aware typescript-eslint rules, which catch a missing `await`, and eslint-plugin-playwright.

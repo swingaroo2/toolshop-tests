@@ -1,10 +1,7 @@
-import { test, expect } from "../../../fixtures";
+import { testGuest, expect } from "../../../fixtures";
 import { requireEnv } from "../../utils/env";
 
-// Start unauthenticated so the test exercises the real login form.
-test.use({ storageState: { cookies: [], origins: [] } });
-
-test(
+testGuest(
   "admin logs in and lands on the dashboard",
   { tag: "@functional" },
   async ({ page, adminDashboardPage }) => {

@@ -4,14 +4,14 @@ This repository contains automated tests written in TypeScript with `@playwright
 
 ## Project layout
 
-- `tests/ui/customer/`: browser tests that run signed in as a customer (project `ui-customer`)
-- `tests/ui/admin/`: browser tests that run signed in as an admin (project `ui-admin`)
+- `tests/ui/customer/`: browser tests for customer pages, including the customer login form (project `chrome`)
+- `tests/ui/admin/`: browser tests for admin pages, including the admin login form (project `chrome`)
 - `tests/api/`: API tests using the `request` fixture (project `api`)
 - `tests/setup/`: `*.setup.ts` files that run first, including authentication (project `setup`)
 - `tests/constants/`: shared constants and test data, including `AUTH_FILES` in `auth-files.ts`
 - `tests/utils/`: shared helper functions
 - `page-objects/`: page object classes, one per file, named `<page-name>.page.ts`
-- `fixtures/index.ts`: custom fixtures; import `test` and `expect` from here
+- `fixtures/index.ts`: custom fixtures and the role test objects `testGuest`, `testCustomer`, and `testAdmin`; import them and `expect` from here
 - `.auth/`: saved sessions (`admin.json`, `customer.json`); never commit or edit by hand
 - `.env`: local secrets; `.env.example` lists the required variables
 
@@ -62,7 +62,7 @@ Rules:
 
 ## Test structure
 
-- Import `test` and `expect` from `fixtures/index.ts`, not from `@playwright/test`, so every test gets the project fixtures.
+- Import one role test object (`testGuest`, `testCustomer`, or `testAdmin`) and `expect` from `fixtures/index.ts`, not `test` from `@playwright/test`, so every test gets the project fixtures and states its role.
 - Group related tests with `test.describe()`. Put navigation and setup shared by every test in the group in `test.beforeEach()`.
 - Prefer some duplication in simple tests over shared helpers that hide what the test does.
 - Wrap multi-stage flows in `await test.step('description', async () => { ... })` so reports and traces read clearly.
@@ -98,12 +98,12 @@ Rules:
 
 ## Authentication
 
-- The `setup` project signs in once per role and saves each session to `.auth/`. The `ui-customer` and `ui-admin` projects load those sessions through `use.storageState` in `playwright.config.ts`.
-- The folder decides the role. Put a customer scenario in `tests/ui/customer/` and an admin scenario in `tests/ui/admin/`. Do not set `storageState` to a role inside a spec file.
+- The `setup` project signs in once per role and saves each session to `.auth/`. The `chrome` project sets no `storageState`. `testCustomer` and `testAdmin` in `fixtures/index.ts` load their role's session.
+- The import decides the role, not the folder. Import `testCustomer` for a signed-in customer, `testAdmin` for a signed-in admin, and `testGuest` for a logged-out user. Do not set `storageState` to a role inside a spec file.
 - Refer to session file paths through `AUTH_FILES` from `tests/constants/auth-files.ts`. Never hardcode a `.auth/` path.
 - `.auth/` must stay in `.gitignore`.
 - Only tests that verify the login flow itself may log in through the UI.
-- For tests that need a logged-out user, use `test.use({ storageState: { cookies: [], origins: [] } })`.
+- For tests that need a logged-out user, import `testGuest`. It has no `storageState`, so it starts logged out.
 - If tests modify server-side account state, use one account per parallel worker.
 
 ## Network mocking
@@ -118,8 +118,8 @@ Do not change `playwright.config.ts` unless the user asks. Its current behavior:
 
 - Tests run fully parallel. CI forbids `test.only` and retries failures twice.
 - Traces record on the first retry. Never set trace to `'on'` in CI; it is costly.
-- Projects: `setup`, `api`, `ui-customer`, `ui-admin`. The last three depend on `setup`.
-- UI projects run on Desktop Chrome with `baseURL` from `UI_URL`. The `setup` and `api` projects use `baseURL` from `API_URL`.
+- Projects: `setup`, `api`, `chrome`. The last two depend on `setup`.
+- The `chrome` project runs every test in `tests/ui` on Desktop Chrome with `baseURL` from `UI_URL`. The `setup` and `api` projects use `baseURL` from `API_URL`.
 
 Do not use `test.describe.configure({ mode: 'serial' })` unless the user asks for it. Serial tests break isolation.
 
@@ -131,7 +131,7 @@ Do not use `test.describe.configure({ mode: 'serial' })` unless the user asks fo
 ## How to work in this repo
 
 - Before writing a new test, read an existing spec and the relevant page object, then match their patterns.
-- After writing or changing a test, run only that file in its project: `npx playwright test tests/ui/customer/file.spec.ts --project=ui-customer --reporter=line`. Fix failures before reporting the work as done.
+- After writing or changing a test, run only that file in its project: `npx playwright test tests/ui/customer/file.spec.ts --project=chrome --reporter=line`. Fix failures before reporting the work as done.
 - When a test fails, read the error and trace before changing code. Decide whether the test or the app is wrong.
 - If the app appears to have a bug, report it. Never weaken, delete, or skip an assertion just to make a test pass.
 - Do not add comments that restate the code. Comment only on non-obvious reasons.

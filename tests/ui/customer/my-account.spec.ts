@@ -1,6 +1,6 @@
-import { test, expect } from "../../../fixtures";
+import { testCustomer, expect } from "../../../fixtures";
 
-test(
+testCustomer(
   "saved customer session opens the account page",
   { tag: "@functional" },
   async ({ myAccountPage }) => {
