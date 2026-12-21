@@ -8,8 +8,9 @@ Updated December 2026. This doc is the target design. The suite in this repo sti
 - Two Chrome projects, `ui-customer` and `ui-admin`, that load those saved sessions.
 - Page objects for the customer account page and the admin dashboard, built by fixtures in `fixtures/index.ts`.
 - Four UI tests: a login through the form for each role, and a saved session opening each role's landing page.
-- ESLint with eslint-plugin-playwright.
-- GitHub Actions running the suite against Toolshop in Docker Compose.
+- ESLint with type-aware typescript-eslint rules, which catch a missing `await`, and eslint-plugin-playwright.
+- TypeScript as a direct dev dependency and a strict `tsconfig.json`, checked with `npx tsc --noEmit`.
+- GitHub Actions running lint and the type check, then the suite against Toolshop in Docker Compose.
 
 Everything below this section is the target. Update this section as each piece lands, and update the doc in the same pull request as any change to the design.
 

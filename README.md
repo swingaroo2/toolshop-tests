@@ -1,5 +1,7 @@
 # toolshop-tests
 
+[![Playwright Tests](https://github.com/swingaroo2/toolshop-tests/actions/workflows/playwright.yml/badge.svg)](https://github.com/swingaroo2/toolshop-tests/actions/workflows/playwright.yml)
+
 Playwright and TypeScript tests for Practice Software Testing (Toolshop), a practice web store for tools, run against a local copy of the app in Docker.
 
 ## What it tests
@@ -56,17 +58,18 @@ You need Docker, Node.js (LTS), and Git.
    PASSWORD_ADMIN=welcome01
    ```
 
-3. Lint, run the tests, and open the report.
+3. Lint, type-check, run the tests, and open the report.
 
    ```bash
    npm run lint
+   npx tsc --noEmit
    npx playwright test
    npx playwright show-report
    ```
 
 ### CI
 
-GitHub Actions runs the suite on every push and pull request to `master`. The workflow starts Toolshop in Docker Compose at a pinned commit, so a failure comes from a test change and not from an upstream app change. It seeds the database, waits for the UI and API, and runs Playwright. Each run uploads its HTML report as the `playwright-report` artifact, kept for 30 days.
+GitHub Actions runs the suite on every push and pull request to `master`. The workflow runs lint and the type check first, so a broken push fails in about a minute. Then it starts Toolshop in Docker Compose at a pinned commit, so a failure comes from a test change and not from an upstream app change. It seeds the database, waits for the UI and API, and runs Playwright. Each run uploads its HTML report as the `playwright-report` artifact, kept for 30 days.
 
 ## Design decisions
 
@@ -81,21 +84,25 @@ The suite is moving onto this design in steps. The full design and a note on wha
 
 ## How AI is used
 
+I use AI assistants, currently GitHub Copilot and Claude Code, to write and review code and to draft docs. I make the design decisions. Every assistant follows the same written rules, kept in one place:
+
+- [.github/copilot-instructions.md](.github/copilot-instructions.md) holds the test rules: layout, locators, assertions, waits, fixtures, and test data. Copilot reads it directly.
+- [CLAUDE.md](CLAUDE.md) imports those rules and adds the reviewer and documentation duties.
+
 Each new test goes through the same loop:
 
 1. I design the test: what it checks and the result I expect.
-2. GitHub Copilot writes the code, following the rules in [.github/copilot-instructions.md](.github/copilot-instructions.md).
-3. I review the code against the design. Claude reviews the diff as a second reviewer.
+2. AI writes the code, following the shared rules.
+3. I review the code against the design. AI then reviews the diff as a second reviewer.
 4. I prove the test can fail: I break the expected result or the input, watch it fail, and restore it.
 
-I also use Claude to help write documentation from my design decisions.
+I also use AI to help write documentation from my design decisions.
 
 ## Known gaps
 
 - Chromium only. Firefox and WebKit runs come later.
 - All parallel workers share one account per role, so tests that change account data could collide.
 - Runs longer than 5 minutes hit Toolshop's token expiry. The re-login fixture isn't built yet.
-- CI doesn't run lint or a type check yet.
 - Most feature domains have no tests yet (see [What it tests](#what-it-tests)).
 
 ## Feature Domains

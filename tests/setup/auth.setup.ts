@@ -17,7 +17,9 @@ for (const role of ROLES) {
       data: { email, password },
     });
     expect(response.status()).toBe(200);
-    const { access_token } = await response.json();
+    const { access_token } = (await response.json()) as {
+      access_token: string;
+    };
     expect(access_token).toBeTruthy();
 
     const state = {
