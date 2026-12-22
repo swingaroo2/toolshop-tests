@@ -21,7 +21,7 @@ The owner makes the decisions. When a task needs a decision the owner hasn't mad
 
 ## Current layout versus target design
 
-`documentation/suite-design.md` describes the target design: `testGuest`, `testCustomer`, `testAdmin`, browser-based projects, `featureSpecs/` folders. Most of it isn't built yet. Its "Built so far" section lists what exists today.
+`documentation/suite-design.md` describes the target design. Some of it is built: the role test objects `testGuest`, `testCustomer`, and `testAdmin`, one browser-based `chrome` project, and feature folders under `tests/ui/featureSpecs/`. The rest isn't built yet. Its "Built so far" section lists what exists today.
 
 - Write and review code against the current layout in the shared rules, not the target. Code that uses a target pattern before it exists won't run.
 - Move code onto the target design only when the task asks for that step.

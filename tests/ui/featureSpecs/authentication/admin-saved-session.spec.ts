@@ -1,4 +1,4 @@
-import { testAdmin, expect } from "../../../fixtures";
+import { testAdmin, expect } from "../../../../fixtures";
 
 testAdmin(
   "saved admin session opens the dashboard",

@@ -2,13 +2,14 @@
 
 ## Built so far
 
-Updated December 2026. This doc is the target design. The suite in this repo still uses an older layout, and moves onto the design in steps. Today it has:
+Updated December 2026. This doc is the target design. The suite in this repo has some of it built, and moves onto the rest in steps. Today it has:
 
 - A `setup` project that logs in once per run through the API, as a customer and as an admin, and saves each session to a file.
 - One `chrome` project for every UI test. It sets no `storageState`.
-- Role test objects in `fixtures/index.ts`: `testGuest`, `testCustomer`, and `testAdmin`. `testCustomer` and `testAdmin` load their role's saved session from the setup project. Each UI spec imports one of them.
+- Role test objects in `fixtures/index.ts`: `testGuest`, `testCustomer`, and `testAdmin`. `testCustomer` and `testAdmin` load their role's saved session from the setup project. `testGuest` sets an empty `storageState`. Each UI spec imports one of them.
 - Page objects for the customer account page and the admin dashboard, built by fixtures in `fixtures/index.ts`.
 - Four UI tests: a login through the form for each role, and a saved session opening each role's landing page.
+- UI specs in folders by feature domain, not by role, under `tests/ui/featureSpecs/`. All four tests live in `tests/ui/featureSpecs/authentication/`.
 - ESLint with type-aware typescript-eslint rules, which catch a missing `await`, and eslint-plugin-playwright.
 - TypeScript as a direct dev dependency and a strict `tsconfig.json`, checked with `npx tsc --noEmit`.
 - GitHub Actions running lint and the type check, then the suite against Toolshop in Docker Compose.
@@ -34,7 +35,7 @@ Projects split by browser, not by role. The browser sits above the role when tra
 
 - Each spec imports one named test object: `testGuest`, `testCustomer`, or `testAdmin`.
 - `testCustomer` and `testAdmin` override `storageState` (test-scoped) with the file from their role's worker fixture. That fixture logs in through the API the first time a test in the worker needs the role.
-- `testGuest` has no overrides. A fresh context with no `storageState` starts logged out, so guests need no fixture.
+- `testGuest` overrides `storageState` with an empty state, `{ cookies: [], origins: [] }`, so it starts logged out whatever the project sets. Guests need no login fixture.
 - Login state lives in each test's browser context. Workers aren't split by role.
 - Run one role alone by tag: `npx playwright test --grep @admin`.
 

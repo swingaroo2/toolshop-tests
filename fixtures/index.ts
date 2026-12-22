@@ -17,7 +17,9 @@ const baseFixtures = base.extend<Fixtures>({
   },
 });
 
-export const testGuest = baseFixtures;
+export const testGuest = baseFixtures.extend({
+  storageState: { cookies: [], origins: [] },
+});
 export const testAdmin = baseFixtures.extend({
   storageState: AUTH_FILES.admin,
 });

@@ -1,4 +1,4 @@
-import { testCustomer, expect } from "../../../fixtures";
+import { testCustomer, expect } from "../../../../fixtures";
 
 testCustomer(
   "saved customer session opens the account page",

@@ -4,8 +4,7 @@ This repository contains automated tests written in TypeScript with `@playwright
 
 ## Project layout
 
-- `tests/ui/customer/`: browser tests for customer pages, including the customer login form (project `chrome`)
-- `tests/ui/admin/`: browser tests for admin pages, including the admin login form (project `chrome`)
+- `tests/ui/featureSpecs/<feature-domain>/`: browser tests grouped by the feature domains in the README, such as `tests/ui/featureSpecs/authentication/` (project `chrome`). Folders follow features; the imported role test object states the role.
 - `tests/api/`: API tests using the `request` fixture (project `api`)
 - `tests/setup/`: `*.setup.ts` files that run first, including authentication (project `setup`)
 - `tests/constants/`: shared constants and test data, including `AUTH_FILES` in `auth-files.ts`
@@ -98,12 +97,12 @@ Rules:
 
 ## Authentication
 
-- The `setup` project signs in once per role and saves each session to `.auth/`. The `chrome` project sets no `storageState`. `testCustomer` and `testAdmin` in `fixtures/index.ts` load their role's session.
+- The `setup` project signs in once per role and saves each session to `.auth/`. The `chrome` project sets no `storageState`. `testCustomer` and `testAdmin` in `fixtures/index.ts` load their role's session, and `testGuest` sets an empty one.
 - The import decides the role, not the folder. Import `testCustomer` for a signed-in customer, `testAdmin` for a signed-in admin, and `testGuest` for a logged-out user. Do not set `storageState` to a role inside a spec file.
 - Refer to session file paths through `AUTH_FILES` from `tests/constants/auth-files.ts`. Never hardcode a `.auth/` path.
 - `.auth/` must stay in `.gitignore`.
 - Only tests that verify the login flow itself may log in through the UI.
-- For tests that need a logged-out user, import `testGuest`. It has no `storageState`, so it starts logged out.
+- For tests that need a logged-out user, import `testGuest`. It sets an empty `storageState` (`{ cookies: [], origins: [] }`), so it starts logged out.
 - If tests modify server-side account state, use one account per parallel worker.
 
 ## Network mocking
@@ -131,7 +130,7 @@ Do not use `test.describe.configure({ mode: 'serial' })` unless the user asks fo
 ## How to work in this repo
 
 - Before writing a new test, read an existing spec and the relevant page object, then match their patterns.
-- After writing or changing a test, run only that file in its project: `npx playwright test tests/ui/customer/file.spec.ts --project=chrome --reporter=line`. Fix failures before reporting the work as done.
+- After writing or changing a test, run only that file in its project: `npx playwright test tests/ui/featureSpecs/authentication/file.spec.ts --project=chrome --reporter=line`. Fix failures before reporting the work as done.
 - When a test fails, read the error and trace before changing code. Decide whether the test or the app is wrong.
 - If the app appears to have a bug, report it. Never weaken, delete, or skip an assertion just to make a test pass.
 - Do not add comments that restate the code. Comment only on non-obvious reasons.
