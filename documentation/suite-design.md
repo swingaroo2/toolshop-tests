@@ -10,6 +10,7 @@ Updated December 2026. This doc is the target design. The suite in this repo has
 - Page objects for the customer account page and the admin dashboard, built by fixtures in `fixtures/index.ts`.
 - Four UI tests: a login through the form for each role, and a saved session opening each role's landing page.
 - UI specs in folders by feature domain, not by role, under `tests/ui/featureSpecs/`. All four tests live in `tests/ui/featureSpecs/authentication/`.
+- Two API tests in the `api` project, in `tests/api/featureSpecs/authentication/`: a customer login with valid credentials returns 200 and a bearer token, and a wrong password on a newly registered account returns 401 and an `Unauthorized` error. The second test registers that account itself, with a new email each run, and a temporary `usersToDelete` fixture deletes it afterward through the API as admin. Both check the status, the JSON content type, and the body.
 - ESLint with type-aware typescript-eslint rules, which catch a missing `await`, and eslint-plugin-playwright.
 - TypeScript as a direct dev dependency and a strict `tsconfig.json`, checked with `npx tsc --noEmit`.
 - GitHub Actions running lint and the type check, then the suite against Toolshop in Docker Compose.

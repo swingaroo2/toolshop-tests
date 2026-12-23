@@ -8,13 +8,13 @@ Playwright and TypeScript tests for Practice Software Testing (Toolshop), a prac
 
 Login and saved sessions for customers and admins today, growing by feature in order of risk (see [Risk Scoring](#risk-scoring)).
 
-| Feature domain (risk)                            | UI tests                                                                                                       | API tests |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | --------- |
-| Authentication (9)                               | Customer and admin log in through the login form; saved sessions open the account page and the admin dashboard | Not yet   |
-| Catalog, Checkout, Orders, Customer messages (9) | Not yet                                                                                                        | Not yet   |
-| User accounts, Reporting (6)                     | Not yet                                                                                                        | Not yet   |
+| Feature domain (risk)                            | UI tests                                                                                                       | API tests                                                                                                   |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Authentication (9)                               | Customer and admin log in through the login form; saved sessions open the account page and the admin dashboard | Customer login succeeds with valid credentials; a newly registered account is refused with a wrong password |
+| Catalog, Checkout, Orders, Customer messages (9) | Not yet                                                                                                        | Not yet                                                                                                     |
+| User accounts, Reporting (6)                     | Not yet                                                                                                        | Not yet                                                                                                     |
 
-Next: API tests for login and role access, then checkout UI tests.
+Next: API tests for role access, then checkout UI tests.
 
 ## How to run
 

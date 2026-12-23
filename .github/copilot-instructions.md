@@ -5,7 +5,7 @@ This repository contains automated tests written in TypeScript with `@playwright
 ## Project layout
 
 - `tests/ui/featureSpecs/<feature-domain>/`: browser tests grouped by the feature domains in the README, such as `tests/ui/featureSpecs/authentication/` (project `chrome`). Folders follow features; the imported role test object states the role.
-- `tests/api/`: API tests using the `request` fixture (project `api`)
+- `tests/api/featureSpecs/<feature-domain>/`: API tests using the `request` fixture, grouped by the same feature domains as the UI tests, such as `tests/api/featureSpecs/authentication/` (project `api`)
 - `tests/setup/`: `*.setup.ts` files that run first, including authentication (project `setup`)
 - `tests/constants/`: shared constants and test data, including `AUTH_FILES` in `auth-files.ts`
 - `tests/utils/`: shared helper functions
