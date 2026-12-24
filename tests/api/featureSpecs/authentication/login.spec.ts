@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import { testGuest, expect } from "../../../../fixtures";
 import { requireEnv } from "../../../utils/env";
 
@@ -27,29 +26,17 @@ testGuest.describe("POST /users/login", () => {
   testGuest(
     "login is refused when the password is wrong",
     { tag: "@functional" },
-    async ({ request, usersToDelete }) => {
-      const email = `login-wrong-password-${randomUUID()}@example.test`;
-
-      await testGuest.step("register a new account", async () => {
-        const registration = await request.post("/users/register", {
-          data: {
-            first_name: "Wrong",
-            last_name: "Password",
-            email,
-            password: "Corr3ct@Horse",
-          },
-        });
-        // An unregistered email also gets 401, so the test is only valid if registration worked.
-        expect(registration.status()).toBe(201);
-        const { id } = (await registration.json()) as { id: string };
-        usersToDelete.push(id);
-      });
+    async ({ request, registerUser }) => {
+      // An unregistered email also gets 401, so the account must really exist.
+      const user = await testGuest.step("register a new account", () =>
+        registerUser({ first_name: "Wrong", last_name: "Password" }),
+      );
 
       const response = await testGuest.step(
         "log in with a wrong password",
         async () =>
           request.post("/users/login", {
-            data: { email, password: "Wr0ng@Horse" },
+            data: { email: user.email, password: "Wr0ng@Horse" },
           }),
       );
 

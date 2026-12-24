@@ -1,10 +1,68 @@
-import { randomUUID } from "crypto";
 import { testGuest, expect } from "../../../../fixtures";
+import { loginForToken } from "../../../utils/api-auth";
 import { requireEnv } from "../../../utils/env";
 
-const PASSWORD = "Corr3ct@Horse";
-
 testGuest.describe("GET /users/me", () => {
+  testGuest(
+    "a customer token returns the customer's own account",
+    { tag: ["@functional", "@security"] },
+    async ({ request, registerUser }) => {
+      // StoreCustomer accepts a dob between 18 and 75 years before today.
+      const dob = new Date();
+      dob.setUTCFullYear(dob.getUTCFullYear() - 40);
+
+      const customer = await testGuest.step(
+        "register a new customer with every field",
+        () =>
+          registerUser({
+            first_name: "Pat",
+            last_name: "Profile",
+            phone: "0612345678",
+            dob: dob.toISOString().slice(0, 10),
+            address: {
+              street: "Main Street",
+              house_number: "12",
+              city: "Utrecht",
+              state: "Utrecht",
+              country: "The Netherlands",
+              postal_code: "1234AB",
+            },
+          }),
+      );
+
+      const customerToken = await testGuest.step(
+        "log in as the new customer",
+        () => loginForToken(request, customer.email, customer.password),
+      );
+
+      const response = await testGuest.step(
+        "read the current user with the customer token",
+        async () =>
+          request.get("/users/me", {
+            headers: { Authorization: `Bearer ${customerToken}` },
+          }),
+      );
+
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain("application/json");
+      const body: unknown = await response.json();
+      // provider and totp_enabled are the same for every new user; created_at is not.
+      expect(body).toEqual({
+        id: customer.id,
+        first_name: customer.first_name,
+        last_name: customer.last_name,
+        email: customer.email,
+        phone: customer.phone,
+        dob: customer.dob,
+        address: customer.address,
+        provider: null,
+        totp_enabled: false,
+        created_at: expect.any(String),
+      });
+      expect(body).not.toHaveProperty("password");
+    },
+  );
+
   testGuest(
     "a request without a token cannot read the current user",
     { tag: ["@functional", "@security"] },
@@ -20,38 +78,54 @@ testGuest.describe("GET /users/me", () => {
 
 testGuest.describe("GET /users", () => {
   testGuest(
+    "an admin can list users",
+    { tag: ["@functional", "@security"] },
+    async ({ request }) => {
+      const adminToken = await testGuest.step(
+        "log in as the seeded admin",
+        () =>
+          loginForToken(
+            request,
+            requireEnv("EMAIL_ADMIN"),
+            requireEnv("PASSWORD_ADMIN"),
+          ),
+      );
+
+      const response = await testGuest.step(
+        "list users with the admin token",
+        async () =>
+          request.get("/users", {
+            headers: { Authorization: `Bearer ${adminToken}` },
+          }),
+      );
+
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain("application/json");
+      const body = (await response.json()) as { data: unknown[] };
+      expect(body).toEqual({
+        current_page: expect.any(Number),
+        data: expect.any(Array),
+        from: expect.any(Number),
+        last_page: expect.any(Number),
+        per_page: expect.any(Number),
+        to: expect.any(Number),
+        total: expect.any(Number),
+      });
+      expect(body.data.length).toBeGreaterThan(0);
+    },
+  );
+
+  testGuest(
     "a customer cannot list all users",
     { tag: ["@functional", "@security"] },
-    async ({ request, usersToDelete }) => {
-      const email = `access-list-users-${randomUUID()}@example.test`;
-
-      await testGuest.step("register a new customer", async () => {
-        const registration = await request.post("/users/register", {
-          data: {
-            first_name: "List",
-            last_name: "Users",
-            email,
-            password: PASSWORD,
-          },
-        });
-        expect(registration.status()).toBe(201);
-        const { id } = (await registration.json()) as { id: string };
-        usersToDelete.push(id);
-      });
+    async ({ request, registerUser }) => {
+      const customer = await testGuest.step("register a new customer", () =>
+        registerUser({ first_name: "List", last_name: "Users" }),
+      );
 
       const customerToken = await testGuest.step(
         "log in as the new customer",
-        async () => {
-          const login = await request.post("/users/login", {
-            data: { email, password: PASSWORD },
-          });
-          // Without a valid token the request gets 401, not 403, so the test needs this login to work.
-          expect(login.status()).toBe(200);
-          const { access_token } = (await login.json()) as {
-            access_token: string;
-          };
-          return access_token;
-        },
+        () => loginForToken(request, customer.email, customer.password),
       );
 
       const response = await testGuest.step(
@@ -73,61 +147,24 @@ testGuest.describe("DELETE /users/{userId}", () => {
   testGuest(
     "a customer cannot delete another user",
     { tag: ["@functional", "@security"] },
-    async ({ request, usersToDelete }) => {
-      const customerEmail = `access-delete-customer-${randomUUID()}@example.test`;
-      const targetEmail = `access-delete-target-${randomUUID()}@example.test`;
+    async ({ request, registerUser }) => {
+      const customer = await testGuest.step("register a new customer", () =>
+        registerUser({ first_name: "Delete", last_name: "Customer" }),
+      );
 
-      await testGuest.step("register a new customer", async () => {
-        const registration = await request.post("/users/register", {
-          data: {
-            first_name: "Delete",
-            last_name: "Customer",
-            email: customerEmail,
-            password: PASSWORD,
-          },
-        });
-        expect(registration.status()).toBe(201);
-        const { id } = (await registration.json()) as { id: string };
-        usersToDelete.push(id);
-      });
-
-      const targetId = await testGuest.step(
-        "register a user to delete",
-        async () => {
-          const registration = await request.post("/users/register", {
-            data: {
-              first_name: "Delete",
-              last_name: "Target",
-              email: targetEmail,
-              password: PASSWORD,
-            },
-          });
-          expect(registration.status()).toBe(201);
-          const { id } = (await registration.json()) as { id: string };
-          usersToDelete.push(id);
-          return id;
-        },
+      const target = await testGuest.step("register a user to delete", () =>
+        registerUser({ first_name: "Delete", last_name: "Target" }),
       );
 
       const customerToken = await testGuest.step(
         "log in as the new customer",
-        async () => {
-          const login = await request.post("/users/login", {
-            data: { email: customerEmail, password: PASSWORD },
-          });
-          // Without a valid token the request gets 401, not 403, so the test needs this login to work.
-          expect(login.status()).toBe(200);
-          const { access_token } = (await login.json()) as {
-            access_token: string;
-          };
-          return access_token;
-        },
+        () => loginForToken(request, customer.email, customer.password),
       );
 
       const response = await testGuest.step(
         "delete the other user with the customer token",
         async () =>
-          request.delete(`/users/${targetId}`, {
+          request.delete(`/users/${target.id}`, {
             headers: { Authorization: `Bearer ${customerToken}` },
           }),
       );
@@ -137,19 +174,14 @@ testGuest.describe("DELETE /users/{userId}", () => {
       expect(await response.json()).toEqual({ message: "Forbidden" });
 
       await testGuest.step("confirm the other user still exists", async () => {
-        const adminLogin = await request.post("/users/login", {
-          data: {
-            email: requireEnv("EMAIL_ADMIN"),
-            password: requireEnv("PASSWORD_ADMIN"),
-          },
-        });
-        expect(adminLogin.status()).toBe(200);
-        const { access_token } = (await adminLogin.json()) as {
-          access_token: string;
-        };
+        const adminToken = await loginForToken(
+          request,
+          requireEnv("EMAIL_ADMIN"),
+          requireEnv("PASSWORD_ADMIN"),
+        );
 
-        const lookup = await request.get(`/users/${targetId}`, {
-          headers: { Authorization: `Bearer ${access_token}` },
+        const lookup = await request.get(`/users/${target.id}`, {
+          headers: { Authorization: `Bearer ${adminToken}` },
         });
         expect(lookup.status()).toBe(200);
       });

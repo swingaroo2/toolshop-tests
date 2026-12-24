@@ -2,12 +2,18 @@ import { test as base, expect } from "@playwright/test";
 import { AdminDashboardPage } from "../page-objects/admin-dashboard.page";
 import { MyAccountPage } from "../page-objects/my-account.page";
 import { AUTH_FILES } from "../tests/constants/auth-files";
+import { loginForToken } from "../tests/utils/api-auth";
+import {
+  registerUserViaApi,
+  type NewUser,
+  type RegisteredUser,
+} from "../tests/utils/api-users";
 import { requireEnv } from "../tests/utils/env";
 
 type Fixtures = {
   adminDashboardPage: AdminDashboardPage;
   myAccountPage: MyAccountPage;
-  usersToDelete: string[];
+  registerUser: (overrides?: Partial<NewUser>) => Promise<RegisteredUser>;
 };
 
 const baseFixtures = base.extend<Fixtures>({
@@ -17,30 +23,33 @@ const baseFixtures = base.extend<Fixtures>({
   myAccountPage: async ({ page }, use) => {
     await use(new MyAccountPage(page));
   },
-  // Temporary: deletes users a test registered, through the API as admin.
-  usersToDelete: async ({ request }, use) => {
+  // Registers new users through the API and deletes them as admin when the test ends.
+  registerUser: async ({ request }, use) => {
     const userIds: string[] = [];
-    await use(userIds);
+    await use(async (overrides) => {
+      const user = await registerUserViaApi(request, overrides);
+      userIds.push(user.id);
+      return user;
+    });
     if (userIds.length === 0) return;
 
-    const apiUrl = requireEnv("API_URL");
-    const adminLogin = await request.post(`${apiUrl}/users/login`, {
-      data: {
-        email: requireEnv("EMAIL_ADMIN"),
-        password: requireEnv("PASSWORD_ADMIN"),
-      },
-    });
-    expect(adminLogin.status()).toBe(200);
-    const { access_token } = (await adminLogin.json()) as {
-      access_token: string;
-    };
-
+    const adminToken = await loginForToken(
+      request,
+      requireEnv("EMAIL_ADMIN"),
+      requireEnv("PASSWORD_ADMIN"),
+    );
+    // Try every deletion before asserting, so one failure doesn't leave the rest behind.
+    const failedDeletions: string[] = [];
     for (const userId of userIds) {
-      const deletion = await request.delete(`${apiUrl}/users/${userId}`, {
-        headers: { Authorization: `Bearer ${access_token}` },
-      });
-      expect(deletion.status()).toBe(204);
+      const deletion = await request.delete(
+        `${requireEnv("API_URL")}/users/${userId}`,
+        { headers: { Authorization: `Bearer ${adminToken}` } },
+      );
+      if (deletion.status() !== 204) {
+        failedDeletions.push(`${userId}: ${deletion.status()}`);
+      }
     }
+    expect(failedDeletions, "users not deleted").toEqual([]);
   },
 });
 

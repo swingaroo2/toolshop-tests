@@ -92,6 +92,7 @@ Rules:
 - Create the data a test needs through the API (`request` fixture) or a seeding helper, not by clicking through the UI. UI setup is slow and fails for reasons unrelated to the test.
 - Make created data unique per test, e.g. include `testInfo.testId` or a random suffix, so parallel workers do not collide.
 - Clean up created data in fixture teardown.
+- Get a new user from the `registerUser` fixture, which deletes it when the test ends. Call `POST /users/register` directly only in a test of registration itself. For a token in setup steps, use `loginForToken` from `tests/utils/api-auth.ts`; call `POST /users/login` directly only in a test of login itself.
 - Never hardcode credentials, tokens, or environment URLs. Read them from `process.env`. When you add a variable, add its name to `.env.example` with a placeholder value.
 - Put shared constants in `tests/constants/` and shared helpers in `tests/utils/`. Check both for an existing one before writing a new one.
 
@@ -131,6 +132,8 @@ Do not use `test.describe.configure({ mode: 'serial' })` unless the user asks fo
 
 - Before writing a new test, read an existing spec and the relevant page object, then match their patterns.
 - After writing or changing a test, run only that file in its project: `npx playwright test tests/ui/featureSpecs/authentication/file.spec.ts --project=chrome --reporter=line`. Fix failures before reporting the work as done.
+- When a change touches the setup project or any file it imports (such as `tests/utils/api-auth.ts` or `tests/utils/env.ts`), run the whole suite, since the `api` and `chrome` projects both depend on `setup`. Report results for every project.
+- After a new or changed test passes, prove it can fail, and report the proof. For each test and each added assertion, make one change to the expected result or the input that should break it, run the test, and confirm it fails for that reason. Then restore the original and run it again to confirm it passes. Report each change and the failure it caused. A test that passes whatever the app does checks nothing.
 - When a test fails, read the error and trace before changing code. Decide whether the test or the app is wrong.
 - If the app appears to have a bug, report it. Never weaken, delete, or skip an assertion just to make a test pass.
 - Do not add comments that restate the code. Comment only on non-obvious reasons.

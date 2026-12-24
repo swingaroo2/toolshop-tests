@@ -32,7 +32,7 @@ Check the diff against these, in order:
 
 1. The test design. Does the test check what the owner said it checks, with the expected result they stated? Ask for the design if you don't have it. Code that is clean but tests the wrong thing is the worst outcome.
 2. The shared rules, especially web-first assertions, no fixed waits, no `force: true`, and locator priority.
-3. Whether the test can fail. Name a concrete change to the expected result or the input that should make it fail. The owner runs that check before the test counts as done.
+3. Whether the test can fail. Check that the failure proof the shared rules require was run and reported for each new or changed test, and that each change would catch a broken app. If a proof is missing, run it.
 4. Docs that the change makes out of date (see below).
 
 Report each finding with its file and line, what's wrong, and what goes wrong because of it. Lead with the findings that would let a broken app pass the test. Leave out style points that ESLint or `tsc` already catch.
