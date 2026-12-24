@@ -8,13 +8,13 @@ Playwright and TypeScript tests for Practice Software Testing (Toolshop), a prac
 
 Login and saved sessions for customers and admins today, growing by feature in order of risk (see [Risk Scoring](#risk-scoring)).
 
-| Feature domain (risk)                            | UI tests                                                                                                       | API tests                                                                                                   |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Authentication (9)                               | Customer and admin log in through the login form; saved sessions open the account page and the admin dashboard | Customer login succeeds with valid credentials; a newly registered account is refused with a wrong password |
-| Catalog, Checkout, Orders, Customer messages (9) | Not yet                                                                                                        | Not yet                                                                                                     |
-| User accounts, Reporting (6)                     | Not yet                                                                                                        | Not yet                                                                                                     |
+| Feature domain (risk)                            | UI tests                                                                                                       | API tests                                                                                                                                                                                                      |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication (9)                               | Customer and admin log in through the login form; saved sessions open the account page and the admin dashboard | Customer login succeeds with valid credentials; a newly registered account is refused with a wrong password; `/users/me` refuses a request without a token; a customer can't list users or delete another user |
+| Catalog, Checkout, Orders, Customer messages (9) | Not yet                                                                                                        | Not yet                                                                                                                                                                                                        |
+| User accounts, Reporting (6)                     | Not yet                                                                                                        | Not yet                                                                                                                                                                                                        |
 
-Next: API tests for role access, then checkout UI tests.
+Next: checkout UI tests.
 
 ## How to run
 
@@ -104,6 +104,7 @@ I also use AI to help write documentation from my design decisions.
 - All parallel workers share one account per role, so tests that change account data could collide.
 - Runs longer than 5 minutes hit Toolshop's token expiry. The re-login fixture isn't built yet.
 - Most feature domains have no tests yet (see [What it tests](#what-it-tests)).
+- Toolshop bug: deleting a user that doesn't exist returns 500 with a "No query results" error, not 404. When `usersToDelete` teardown hits a user that's already gone, the failure looks like a server crash. No test covers this yet.
 
 ## Feature Domains
 
