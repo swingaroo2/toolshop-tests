@@ -10,7 +10,7 @@ type Product = { id: string; name: string; price: number };
 testCustomer(
   "a customer's cash on delivery order is saved as they placed it",
   { tag: "@functional" },
-  async ({ page, request }) => {
+  async ({ request, checkoutPage }) => {
     const apiUrl = requireEnv("API_URL");
 
     const hammer = await testCustomer.step("find the hammer", async () => {
@@ -40,74 +40,38 @@ testCustomer(
       },
     );
 
-    // storageState doesn't carry sessionStorage, where the UI looks for the cart.
-    await page.addInitScript((id) => {
-      sessionStorage.setItem("cart_id", id);
-      sessionStorage.setItem("cart_quantity", "1");
-    }, cartId);
-
-    const proceedButton = page.getByRole("button", {
-      name: "Proceed to checkout",
-    });
-
     await testCustomer.step("go through the cart and sign-in", async () => {
-      await page.goto("/checkout");
-      await proceedButton.click();
-      await expect(page.getByText("you are already logged in")).toBeVisible();
-      await proceedButton.click();
+      await checkoutPage.gotoWithCart(cartId, 1);
+      await checkoutPage.proceed();
+      await expect(checkoutPage.alreadyLoggedIn).toBeVisible();
+      await checkoutPage.proceed();
     });
 
     await testCustomer.step("fill in the billing address", async () => {
       // The saved profile address loads late and would overwrite typed values.
-      await expect(page.getByRole("textbox", { name: "Street" })).not.toHaveValue(
-        "",
-      );
-
-      await page
-        .getByRole("combobox", { name: "Country" })
-        .selectOption(CHECKOUT_ADDRESS.country);
-      await page
-        .getByRole("textbox", { name: "Postal code" })
-        .fill(CHECKOUT_ADDRESS.postal_code);
-      const lookupResponse = page.waitForResponse(/\/postcode-lookup\?/);
-      await page
-        .getByRole("textbox", { name: "House number" })
-        .fill(CHECKOUT_ADDRESS.house_number);
-      const lookup = (await (await lookupResponse).json()) as {
-        city: string;
-        state: string;
-      };
+      await expect(checkoutPage.street).not.toHaveValue("");
+      const lookup = await checkoutPage.fillAddress(CHECKOUT_ADDRESS);
 
       // The API rejects the order, with no message in the UI, if these differ.
-      await expect(page.getByRole("textbox", { name: "City" })).toHaveValue(
-        lookup.city,
-      );
-      await expect(page.getByRole("textbox", { name: "State" })).toHaveValue(
-        lookup.state,
-      );
-      await proceedButton.click();
+      await expect(checkoutPage.city).toHaveValue(lookup.city);
+      await expect(checkoutPage.state).toHaveValue(lookup.state);
+      await checkoutPage.proceed();
     });
 
     await testCustomer.step("pay with cash on delivery", async () => {
-      await page
-        .getByRole("combobox", { name: "Payment method" })
-        .selectOption("Cash on Delivery");
+      await checkoutPage.choosePaymentMethod("Cash on Delivery");
 
       // The first click checks the payment, and the second places the order.
-      const confirmButton = page.getByRole("button", { name: "Confirm" });
-      await confirmButton.click();
-      await expect(page.getByText("Payment was successful")).toBeVisible();
-      await confirmButton.click();
+      await checkoutPage.confirm();
+      await expect(checkoutPage.paymentSuccess).toBeVisible();
+      await checkoutPage.confirm();
     });
 
     const invoiceNumber = await testCustomer.step(
       "read the invoice number from the confirmation",
       async () => {
-        const invoiceNumberText = page
-          .getByText("Thanks for your order!")
-          .getByText(/^INV-\d+$/);
-        await expect(invoiceNumberText).toBeVisible();
-        return invoiceNumberText.innerText();
+        await expect(checkoutPage.invoiceNumber).toBeVisible();
+        return checkoutPage.invoiceNumber.innerText();
       },
     );
 

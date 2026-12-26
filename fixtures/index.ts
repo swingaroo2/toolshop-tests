@@ -1,5 +1,6 @@
 import { test as base, expect } from "@playwright/test";
 import { AdminDashboardPage } from "../page-objects/admin-dashboard.page";
+import { CheckoutPage } from "../page-objects/checkout.page";
 import { MyAccountPage } from "../page-objects/my-account.page";
 import { AUTH_FILES } from "../tests/constants/auth-files";
 import { loginForToken } from "../tests/utils/api-auth";
@@ -12,6 +13,7 @@ import { requireEnv } from "../tests/utils/env";
 
 type Fixtures = {
   adminDashboardPage: AdminDashboardPage;
+  checkoutPage: CheckoutPage;
   myAccountPage: MyAccountPage;
   registerUser: (overrides?: Partial<NewUser>) => Promise<RegisteredUser>;
 };
@@ -19,6 +21,9 @@ type Fixtures = {
 const baseFixtures = base.extend<Fixtures>({
   adminDashboardPage: async ({ page }, use) => {
     await use(new AdminDashboardPage(page));
+  },
+  checkoutPage: async ({ page }, use) => {
+    await use(new CheckoutPage(page));
   },
   myAccountPage: async ({ page }, use) => {
     await use(new MyAccountPage(page));
