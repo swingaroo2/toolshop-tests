@@ -83,6 +83,10 @@ GitHub Actions runs the suite on every push and pull request to `master`. The wo
 
 The suite is moving onto this design in steps. The full design and a note on what's built so far are in [documentation/suite-design.md](documentation/suite-design.md).
 
+## Problems worked through
+
+- [A test that would have reported a fix that never happened](documentation/false-fix-signal.md): a seeded account with no state made an expected-to-fail test pass for the wrong reason.
+
 ## How AI is used
 
 I use AI assistants, currently GitHub Copilot and Claude Code, to write and review code and to draft docs. I make the design decisions. Every assistant follows the same written rules, kept in one place:
