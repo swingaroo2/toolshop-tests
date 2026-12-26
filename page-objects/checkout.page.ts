@@ -30,6 +30,7 @@ export class CheckoutPage {
   readonly street: Locator;
   readonly city: Locator;
   readonly state: Locator;
+  readonly addressError: Locator;
 
   readonly paymentMethod: Locator;
   readonly bankName: Locator;
@@ -57,6 +58,7 @@ export class CheckoutPage {
     this.street = page.getByRole("textbox", { name: "Street" });
     this.city = page.getByRole("textbox", { name: "City" });
     this.state = page.getByRole("textbox", { name: "State" });
+    this.addressError = page.getByRole("alert");
 
     this.paymentMethod = page.getByRole("combobox", { name: "Payment method" });
     this.bankName = page.getByRole("textbox", { name: "Bank name" });

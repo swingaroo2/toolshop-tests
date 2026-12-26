@@ -3,42 +3,12 @@ import { CHECKOUT_ADDRESS } from "../../../constants/checkout-address";
 import { loginForToken } from "../../../utils/api-auth";
 import { requireEnv } from "../../../utils/env";
 
-const HAMMER_NAME = "Claw Hammer with Shock Reduction Grip";
-
-type Product = { id: string; name: string; price: number };
-
 testCustomer(
   "a customer's cash on delivery order is saved as they placed it",
   { tag: "@functional" },
-  async ({ request, checkoutPage }) => {
+  async ({ request, checkoutPage, hammerCart }) => {
     const apiUrl = requireEnv("API_URL");
-
-    const hammer = await testCustomer.step("find the hammer", async () => {
-      // The search needs every word to match, and the full name returns nothing.
-      const response = await request.get(`${apiUrl}/products/search`, {
-        params: { q: "Shock Reduction" },
-      });
-      expect(response.status()).toBe(200);
-      const { data } = (await response.json()) as { data: Product[] };
-      const matches = data.filter((product) => product.name === HAMMER_NAME);
-      expect(matches, `products named "${HAMMER_NAME}"`).toHaveLength(1);
-      return matches[0];
-    });
-
-    const cartId = await testCustomer.step(
-      "create a cart with one hammer",
-      async () => {
-        const creation = await request.post(`${apiUrl}/carts`);
-        expect(creation.status()).toBe(201);
-        const { id } = (await creation.json()) as { id: string };
-
-        const addition = await request.post(`${apiUrl}/carts/${id}`, {
-          data: { product_id: hammer.id, quantity: 1 },
-        });
-        expect(addition.status()).toBe(200);
-        return id;
-      },
-    );
+    const { hammer, cartId } = hammerCart;
 
     await testCustomer.step("go through the cart and sign-in", async () => {
       await checkoutPage.gotoWithCart(cartId, 1);

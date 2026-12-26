@@ -5,6 +5,10 @@ import { MyAccountPage } from "../page-objects/my-account.page";
 import { AUTH_FILES } from "../tests/constants/auth-files";
 import { loginForToken } from "../tests/utils/api-auth";
 import {
+  createHammerCartViaApi,
+  type HammerCart,
+} from "../tests/utils/api-carts";
+import {
   registerUserViaApi,
   type NewUser,
   type RegisteredUser,
@@ -15,6 +19,7 @@ type Fixtures = {
   adminDashboardPage: AdminDashboardPage;
   checkoutPage: CheckoutPage;
   myAccountPage: MyAccountPage;
+  hammerCart: HammerCart;
   registerUser: (overrides?: Partial<NewUser>) => Promise<RegisteredUser>;
 };
 
@@ -27,6 +32,16 @@ const baseFixtures = base.extend<Fixtures>({
   },
   myAccountPage: async ({ page }, use) => {
     await use(new MyAccountPage(page));
+  },
+  // Finds the hammer, creates a cart holding one, and deletes the cart when the test ends.
+  hammerCart: async ({ request }, use) => {
+    const hammerCart = await createHammerCartViaApi(request);
+    await use(hammerCart);
+    const deletion = await request.delete(
+      `${requireEnv("API_URL")}/carts/${hammerCart.cartId}`,
+    );
+    // Placing an order already deletes the cart, so it may be gone.
+    expect([204, 404], "delete the cart").toContain(deletion.status());
   },
   // Registers new users through the API and deletes them as admin when the test ends.
   registerUser: async ({ request }, use) => {
